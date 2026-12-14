@@ -22,7 +22,7 @@ const stream$ = await poller.newUnboundedStream<{ user: string, text: string }>(
     const res = await fetch('http://localhost:8080/api/chat/join', {
         method: 'POST',
         headers: reuseId ? { 'use-channel': reuseId } : {},
-    }).then(res => res.json());
+    }).then(res => res.json() as Promise<{ consumerAddress: string, reuseId: string }>);
 
     return {
         channelAddress: { consumer: res.consumerAddress, producer: res.reuseId },
