@@ -30,3 +30,20 @@ console.log(chunk.body.message);
 ```
 
 See [Megaphone demo](https://github.com/dghilardi/megaphone-demo) for more complete examples.
+
+## Polling and recovery
+
+The poller keeps incomplete NDJSON lines across reads of the same HTTP response.
+It starts another request after a normal poll ends. Transport failures and HTTP
+409, 429 and 5xx are retried up to three consecutive times with exponential
+backoff. HTTP 404 and other terminal failures end the current subscriptions with
+an error. To recover an expired channel, run the application's channel handshake
+again. Unsubscribing the last listener aborts the active request.
+
+Each poller reads one channel at a time. A subscription that supplies a different
+channel address while the poller is active receives an error. Use a separate
+poller to read another channel in parallel.
+
+A factory can omit `channelAddress` to reuse its active reader. If that reader
+changes or closes before subscription, the Observable reports an error. Create
+a new Observable to run the channel handshake again.
