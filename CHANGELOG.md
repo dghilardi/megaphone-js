@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Assemble NDJSON records across response chunks without losing split UTF-8 characters.
+- Retry transient read failures with backoff, report expired channels as errors, and cancel the request when the last listener unsubscribes.
+- Keep listeners on the same stream independent.
+
+### Changed
+
+- `newDelayedResponse` completes after one event from each requested stream.
+- A subscription keeps the channel selected by its handshake. If implicit reuse becomes invalid, start a new handshake before subscribing again.
+
 ## [0.10.3] 2025-04-01
 ### Fixed
 - interrupt request if no subscriptions are present
