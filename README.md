@@ -30,3 +30,12 @@ console.log(chunk.body.message);
 ```
 
 See [Megaphone demo](https://github.com/dghilardi/megaphone-demo) for more complete examples.
+
+## Polling and recovery
+
+The poller keeps incomplete NDJSON lines across reads of the same HTTP response.
+It starts another request after a normal poll ends. Transport failures and HTTP
+409, 429 and 5xx are retried up to three consecutive times with exponential
+backoff. HTTP 404 and other terminal failures end the current subscriptions with
+an error. To recover an expired channel, run the application's channel handshake
+again. Unsubscribing the last listener aborts the active request.
