@@ -19,7 +19,7 @@ const poller = new MegaphonePoller('http://localhost:3000', 100);
 
 // Ask your backend for a channel, then return its consumer address.
 const stream$ = await poller.newUnboundedStream<{ user: string, text: string }>(async reuseId => {
-    const res = await fetch('/api/chat/join', {
+    const res = await fetch('http://localhost:8080/api/chat/join', {
         method: 'POST',
         headers: reuseId ? { 'use-channel': reuseId } : {},
     }).then(res => res.json());
@@ -32,5 +32,7 @@ const stream$ = await poller.newUnboundedStream<{ user: string, text: string }>(
 
 stream$.subscribe(chunk => console.log(chunk.body.user, chunk.body.text));
 ```
+
+The broker does not send CORS headers. In a browser, serve its `/read` path from your application's origin, for example through a reverse proxy.
 
 The [documentation](https://dghilardi.github.io/megaphone-website/docs/#sdk-js) covers the channel handshake, single responses and error recovery. See [megaphone-demo](https://github.com/dghilardi/megaphone-demo) for a complete application.
