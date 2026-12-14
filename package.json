@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "build": "tsup",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "release:check": "npm test && npm pack --dry-run"
   },
   "repository": {
     "type": "git",

@@ -1,0 +1,12 @@
+[vcs]
+software = "Git"
+
+[vcs.strict]
+mainline = "main"
+
+[modules.root]
+path = "."
+packageManager = "Npm"
+
+[modules.root.hooks.after_rel]
+check = ["npm", "run", "release:check"]
