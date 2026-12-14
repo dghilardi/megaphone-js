@@ -39,3 +39,7 @@ It starts another request after a normal poll ends. Transport failures and HTTP
 backoff. HTTP 404 and other terminal failures end the current subscriptions with
 an error. To recover an expired channel, run the application's channel handshake
 again. Unsubscribing the last listener aborts the active request.
+
+Each poller reads one channel at a time. A subscription that supplies a different
+channel address while the poller is active receives an error. Use a separate
+poller to read another channel in parallel.

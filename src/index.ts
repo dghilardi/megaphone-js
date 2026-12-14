@@ -168,11 +168,15 @@ export class MegaphonePoller {
             this.eventIdBuffer[this.eventIdBufferIdx] = event.eid;
             this.eventIdBufferIdx = (this.eventIdBufferIdx + 1) % this.eventIdBuffer.length;
         }
-        for (const { stream, subscriber, finalizer } of this.streams) {
+        for (const spec of this.streams) {
+            const { stream, subscriber, finalizer } = spec;
             if (stream !== event.sid || subscriber.closed) continue;
             subscriber.next(event);
             if (!subscriber.closed && !finalizer(event)) {
-                subscriber.complete();
+                this.streams = this.streams.filter(active => active !== spec);
+                if (!this.streams.some(active => active.subscriber === subscriber)) {
+                    subscriber.complete();
+                }
             }
         }
     }

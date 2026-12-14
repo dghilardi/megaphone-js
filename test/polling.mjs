@@ -6,8 +6,8 @@ import { MegaphonePoller } from "../dist/index.mjs";
 const address = { consumer: "channel", producer: "producer" };
 const initialize = async () => ({ channelAddress: address, streamIds: ["updates"] });
 const encoder = new TextEncoder();
-const event = (id, body) => JSON.stringify({
-    sid: "updates",
+const event = (id, body, stream = "updates") => JSON.stringify({
+    sid: stream,
     eid: id,
     ts: "2026-01-01T00:00:00Z",
     body,
@@ -92,4 +92,23 @@ test("retries an interrupted response body", { timeout: 5000 }, async t => {
     const stream = await poller.newUnboundedStream(initialize);
     assert.equal((await firstValueFrom(stream)).body, "after reconnect");
     assert.equal(calls, 2);
+});
+
+test("each stream in a delayed subscription delivers before it completes", { timeout: 5000 }, async t => {
+    const body = event("1", "first", "a")
+        + event("2", "ignored", "a")
+        + event("3", "second", "b");
+    t.mock.method(globalThis, "fetch", async () => new Response(body));
+
+    const poller = new MegaphonePoller("http://mock", 2);
+    const stream = await poller.newDelayedResponse(async () => ({
+        channelAddress: address,
+        streamIds: ["a", "b"],
+    }));
+
+    const messages = await lastValueFrom(stream.pipe(toArray()));
+    assert.deepEqual(messages.map(({ sid, body }) => [sid, body]), [
+        ["a", "first"],
+        ["b", "second"],
+    ]);
 });
