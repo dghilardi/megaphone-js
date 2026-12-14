@@ -185,8 +185,13 @@ export class MegaphonePoller {
         factory: (producerAddress?: string) => Promise<{ channelAddress?: ChannelAddress, streamIds: string[] }>,
         finalizer: (streamId: string, message: Chunk<T>) => boolean,
     ): Promise<Observable<Chunk<T>>> {
-        const { channelAddress, streamIds } = await factory(this.reader?.address.producer);
+        const readerAtHandshake = this.reader;
+        const { channelAddress, streamIds } = await factory(readerAtHandshake?.address.producer);
         return new Observable<Chunk<T>>(subscriber => {
+            if (!channelAddress && this.reader !== readerAtHandshake) {
+                subscriber.error(new Error("The active channel changed; run the channel handshake again"));
+                return;
+            }
             const activeAddress = this.reader?.address;
             if (channelAddress && activeAddress && channelAddress.consumer !== activeAddress.consumer) {
                 subscriber.error(new Error("A different channel is already being read"));

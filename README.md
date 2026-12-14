@@ -43,3 +43,7 @@ again. Unsubscribing the last listener aborts the active request.
 Each poller reads one channel at a time. A subscription that supplies a different
 channel address while the poller is active receives an error. Use a separate
 poller to read another channel in parallel.
+
+A factory can omit `channelAddress` to reuse its active reader. If that reader
+changes or closes before subscription, the Observable reports an error. Create
+a new Observable to run the channel handshake again.

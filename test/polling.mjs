@@ -112,3 +112,38 @@ test("each stream in a delayed subscription delivers before it completes", { tim
         ["b", "second"],
     ]);
 });
+
+test("implicit reuse is tied to the reader seen by the factory", { timeout: 5000 }, async t => {
+    let source;
+    t.mock.method(globalThis, "fetch", async () => new Response(new ReadableStream({
+        start(controller) { source = controller; },
+    })));
+    const poller = new MegaphonePoller("http://mock", 2);
+    const original = (await poller.newUnboundedStream(initialize)).subscribe();
+    const reused = await poller.newUnboundedStream(async producer => {
+        assert.equal(producer, address.producer);
+        return { streamIds: ["updates"] };
+    });
+
+    const received = firstValueFrom(reused);
+    source.enqueue(encoder.encode(event("1", "from the original reader")));
+    assert.equal((await received).body, "from the original reader");
+    original.unsubscribe();
+
+    const replacement = await poller.newUnboundedStream(async () => ({
+        channelAddress: { consumer: "another-channel", producer: "another-producer" },
+        streamIds: ["updates"],
+    }));
+    const receivedReplacement = Promise.withResolvers();
+    const replacementListener = replacement.subscribe(event => receivedReplacement.resolve(event));
+    t.after(() => replacementListener.unsubscribe());
+    let reuseError;
+    const stale = reused.subscribe({ error: error => { reuseError = error; } });
+    t.after(() => stale.unsubscribe());
+    assert.equal(stale.closed, true);
+    assert.match(reuseError?.message, /active channel changed/);
+
+    await Promise.resolve();
+    source.enqueue(encoder.encode(event("2", "from the replacement reader")));
+    assert.equal((await receivedReplacement.promise).body, "from the replacement reader");
+});
