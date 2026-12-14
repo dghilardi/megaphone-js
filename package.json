@@ -27,7 +27,7 @@
   "bugs": {
     "url": "https://github.com/dghilardi/megaphone-js/issues"
   },
-  "homepage": "https://github.com/dghilardi/megaphone-js#readme",
+  "homepage": "https://dghilardi.github.io/megaphone-website/docs/#sdk-js",
   "devDependencies": {
     "ts-node": "^10.9.2",
     "tsup": "^8.0.2",
