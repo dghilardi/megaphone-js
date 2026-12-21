@@ -9,7 +9,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsdown --config-loader native",
     "test": "npm run build && node --test",
     "release:check": "npm test && npm pack --dry-run"
   },
@@ -30,7 +30,7 @@
   "homepage": "https://dghilardi.github.io/megaphone-website/docs/#sdk-js",
   "devDependencies": {
     "ts-node": "^10.9.2",
-    "tsup": "^8.0.2",
+    "tsdown": "^0.23.11",
     "typescript": "^5.3.3"
   },
   "dependencies": {
