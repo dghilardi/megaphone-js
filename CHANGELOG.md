@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Build the package with tsdown instead of tsup. The published entry points, exports and ES2016 target are unchanged.
+
 ## [0.11.1] 2026-12-14
 
 ### Changed
