@@ -6,9 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Run the tests on Node.js 22, 24 and 26, including imports of the packed tarball from TypeScript, ES modules and CommonJS. The release workflow runs them too and checks that the tag matches the package version.
+- `examples/first-event.mjs`, a runnable job progress update.
+- `MegaphoneError`, with a `code` and the HTTP `status`, for errors raised by the client. Messages are unchanged.
+- Export the `Chunk`, `ChannelHandshake`, `ChannelFactory` and `MegaphoneErrorCode` types.
+
 ### Changed
 
-- Build the package with tsdown instead of tsup. The published entry points, exports and ES2016 target are unchanged.
+- Declare conditional `exports` for bundlers and TypeScript. Node.js retains default imports and shares class identity between `import` and `require`. Existing `megaphone-client/dist/` imports keep working.
+- Rewrite the README around a first event and document runtimes, channel reuse and errors. Update the package description and keywords.
+- Build the package with tsdown instead of tsup. The published entry points and ES2016 target are unchanged.
 
 ## [0.11.1] 2026-12-14
 

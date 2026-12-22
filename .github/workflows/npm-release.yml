@@ -16,8 +16,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
       - run: npm exec --yes --package yarn@1.22.22 -- yarn install --frozen-lockfile
-      - run: npm run build
+      - run: npm test
       - run: npm pack
       - uses: actions/upload-artifact@v4
         with:

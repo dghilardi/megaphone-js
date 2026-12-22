@@ -1,9 +1,14 @@
 import { Observable, Subscriber } from "rxjs";
 
-type Chunk<T> = {
+/** One event read from a channel. */
+export type Chunk<T> = {
+    /** Stream ID the event was written to. */
     sid: string;
+    /** Event ID, used to drop duplicates. */
     eid: string;
+    /** Timestamp set by the broker. */
     ts: string;
+    /** Payload as parsed from JSON. `T` is not validated at runtime. */
     body: T;
 };
 
@@ -14,8 +19,38 @@ interface StreamSpec {
 }
 
 export interface ChannelAddress {
+    /** Passed to the next factory call while this channel is being read. Can be any app-defined ID. */
     producer: string;
+    /** Address the poller reads from. */
     consumer: string;
+}
+
+export interface ChannelHandshake {
+    /** Omit to reuse the channel whose `producer` value the factory received. */
+    channelAddress?: ChannelAddress;
+    streamIds: string[];
+}
+
+/** `producerAddress` is defined only while the poller is reading a channel. */
+export type ChannelFactory = (producerAddress?: string) => Promise<ChannelHandshake>;
+
+export type MegaphoneErrorCode =
+    | "HTTP"
+    | "EMPTY_RESPONSE"
+    | "CHANNEL_CONFLICT"
+    | "CHANNEL_CHANGED"
+    | "MISSING_CHANNEL";
+
+export class MegaphoneError extends Error {
+    constructor(
+        message: string,
+        readonly code: MegaphoneErrorCode,
+        /** HTTP status, set when `code` is `"HTTP"`. */
+        readonly status?: number,
+    ) {
+        super(message);
+        this.name = "MegaphoneError";
+    }
 }
 
 interface Reader {
@@ -42,12 +77,14 @@ function retryDelay(retry: number, signal: AbortSignal): Promise<void> {
     });
 }
 
+/** Reads one channel at a time and shares it among its subscriptions. */
 export class MegaphonePoller {
     private reader?: Reader;
     private streams: StreamSpec[] = [];
     private eventIdBufferIdx = 0;
     private eventIdBuffer: string[];
 
+    /** `bufferLength` is how many recent event IDs are remembered to drop duplicates. */
     constructor(
         private baseUrl: string,
         bufferLength: number,
@@ -58,7 +95,7 @@ export class MegaphonePoller {
     async spawnReader(channelAddress: ChannelAddress): Promise<void> {
         if (this.reader) {
             if (this.reader.address.consumer !== channelAddress.consumer) {
-                throw new Error("A different channel is already being read");
+                throw new MegaphoneError("A different channel is already being read", "CHANNEL_CONFLICT");
             }
             return this.reader.completion;
         }
@@ -108,7 +145,7 @@ export class MegaphonePoller {
                 const status = response.status;
                 const retryable = status === 409 || status === 429 || status >= 500;
                 if (!retryable || retries >= MAX_RETRIES) {
-                    throw new Error("HTTP status code: " + status);
+                    throw new MegaphoneError("HTTP status code: " + status, "HTTP", status);
                 }
                 await retryDelay(retries++, signal);
                 continue;
@@ -130,7 +167,7 @@ export class MegaphonePoller {
         signal: AbortSignal,
     ): Promise<{ error: unknown } | undefined> {
         if (!body) {
-            throw new Error("Channel response has no body");
+            throw new MegaphoneError("Channel response has no body", "EMPTY_RESPONSE");
         }
         const reader = body.pipeThrough(new TextDecoderStream()).getReader();
         const abort = () => { void reader.cancel().catch(() => undefined); };
@@ -181,25 +218,30 @@ export class MegaphonePoller {
         }
     }
 
+    /**
+     * Runs the handshake and returns an Observable of the requested streams.
+     * `finalizer` runs after each event; return `false` to stop listening to that stream.
+     * The Observable completes when every stream has stopped.
+     */
     async newStream<T>(
-        factory: (producerAddress?: string) => Promise<{ channelAddress?: ChannelAddress, streamIds: string[] }>,
+        factory: ChannelFactory,
         finalizer: (streamId: string, message: Chunk<T>) => boolean,
     ): Promise<Observable<Chunk<T>>> {
         const readerAtHandshake = this.reader;
         const { channelAddress, streamIds } = await factory(readerAtHandshake?.address.producer);
         return new Observable<Chunk<T>>(subscriber => {
             if (!channelAddress && this.reader !== readerAtHandshake) {
-                subscriber.error(new Error("The active channel changed; run the channel handshake again"));
+                subscriber.error(new MegaphoneError("The active channel changed; run the channel handshake again", "CHANNEL_CHANGED"));
                 return;
             }
             const activeAddress = this.reader?.address;
             if (channelAddress && activeAddress && channelAddress.consumer !== activeAddress.consumer) {
-                subscriber.error(new Error("A different channel is already being read"));
+                subscriber.error(new MegaphoneError("A different channel is already being read", "CHANNEL_CONFLICT"));
                 return;
             }
             const address = channelAddress ?? activeAddress;
             if (!address) {
-                subscriber.error(new Error("The subscription needs a channel address"));
+                subscriber.error(new MegaphoneError("The subscription needs a channel address", "MISSING_CHANNEL"));
                 return;
             }
 
@@ -223,14 +265,16 @@ export class MegaphonePoller {
         });
     }
 
+    /** Listens until unsubscribed or the channel fails. */
     async newUnboundedStream<T>(
-        factory: (producerAddress?: string) => Promise<{ channelAddress?: ChannelAddress, streamIds: string[] }>,
+        factory: ChannelFactory,
     ): Promise<Observable<Chunk<T>>> {
         return this.newStream(factory, () => true);
     }
 
+    /** Completes after one event from each requested stream. */
     async newDelayedResponse<T>(
-        factory: (producerAddress?: string) => Promise<{ channelAddress?: ChannelAddress, streamIds: string[] }>,
+        factory: ChannelFactory,
     ): Promise<Observable<Chunk<T>>> {
         return this.newStream(factory, () => false);
     }

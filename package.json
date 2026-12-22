@@ -1,16 +1,35 @@
 {
   "name": "megaphone-client",
   "version": "0.11.1",
-  "description": "Client library to subscribe megaphone channels",
+  "description": "JavaScript and TypeScript client for reading Megaphone event streams with RxJS in browsers and Node.js.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./dist/index": "./dist/index.js",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
   ],
   "scripts": {
     "build": "tsdown --config-loader native",
-    "test": "npm run build && node --test",
+    "test": "npm run build && tsc --noEmit && node --test",
     "release:check": "npm test && npm pack --dry-run"
   },
   "repository": {
@@ -20,7 +39,13 @@
   "keywords": [
     "megaphone",
     "client",
-    "stream"
+    "stream",
+    "http-streaming",
+    "long-polling",
+    "ndjson",
+    "rxjs",
+    "nodejs",
+    "typescript"
   ],
   "author": "Davide Ghilardi <dghila@d71.dev>",
   "license": "MIT",
