@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.2] 2026-12-22
+
 ### Added
 
 - Run the tests on Node.js 22, 24 and 26, including imports of the packed tarball from TypeScript, ES modules and CommonJS. The release workflow runs them too and checks that the tag matches the package version.
